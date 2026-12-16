@@ -1,0 +1,15 @@
+node_modules/
+android/.gradle/
+android/local.properties
+android/app/build/
+ios/App/Pods/
+.DS_Store
+/android/
+/ios/
+.env
+.env.*
+.idea/
+.vscode/
+*.apk
+*.aab
+*.ipa
