@@ -45,11 +45,11 @@ test('service worker precaches all app files and serves offline home, direct ind
   assert.equal(await w.fetch('https://example.test/matx/game.js'),'cached:https://example.test/matx/game.js');assert.equal(w.network,0);
 });
 test('activation only deletes obsolete MatX caches, not unrelated data',async()=>{
-  const w=worker();await w.caches.open('matx-shell-0.6.0');await w.caches.open('other-app');await w.install();await w.activate();
-  assert.deepEqual(w.deleted,['matx-shell-0.6.0']);assert(w.saved.has('other-app'));assert(w.saved.has('matx-shell-0.7.0'));
+  const w=worker();await w.caches.open('matx-shell-0.7.0');await w.caches.open('other-app');await w.install();await w.activate();
+  assert.deepEqual(w.deleted,['matx-shell-0.7.0']);assert(w.saved.has('other-app'));assert(w.saved.has('matx-shell-0.8.0'));
 });
 test('failed shell install is rejected and leaves old cache intact',async()=>{
-  const w=worker({fail:true});await w.caches.open('matx-shell-0.6.0');await assert.rejects(w.install(),/load failed/);assert(w.saved.has('matx-shell-0.6.0'));assert(!w.saved.has('matx-shell-0.7.0'));
+  const w=worker({fail:true});await w.caches.open('matx-shell-0.7.0');await assert.rejects(w.install(),/load failed/);assert(w.saved.has('matx-shell-0.7.0'));assert(!w.saved.has('matx-shell-0.8.0'));
 });
 test('unrelated origins, URLs and non-GET requests are not intercepted',async()=>{
   const w=worker();await w.install();

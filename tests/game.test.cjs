@@ -20,6 +20,28 @@ function verify(q) {
       assert.equal(q.answer,numeric(base.replace(/[()]/g,''))**({2:2,'²':2,'³':3,'⁴':4,'⁵':5}[exp]));
       break;
     }
+    case 'log': {
+      const [,baseSub,value]=q.prompt.match(/^log([₀₁₂₃₄₅₆₇₈₉]+) (\d+)$/);
+      const base=Number([...baseSub].map(c=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join(''));
+      assert.ok(base>1 && Number(value)>0);
+      assert.equal(base**q.answer,Number(value));
+      break;
+    }
+    case 'nthRoot': {
+      const [,exp,value]=q.prompt.match(/^([³⁴⁵])√(\d+|\(−\d+\))$/);
+      const power={'³':3,'⁴':4,'⁵':5}[exp];
+      assert.equal(q.answer**power,numeric(value.replace(/[()]/g,'')));
+      if(power%2===0)assert.ok(q.answer>=0);
+      break;
+    }
+    case 'powEq': {
+      const [,exp,rhs,restriction]=q.prompt.match(/^x([²³⁴⁵]) = (−?\d+)( \(x ≥ 0\))?$/);
+      const power={'²':2,'³':3,'⁴':4,'⁵':5}[exp];
+      assert.equal(q.answer**power,numeric(rhs));
+      assert.equal(Boolean(restriction),power%2===0);
+      if(power%2===0)assert.ok(q.answer>=0);
+      break;
+    }
     case 'quad': {
       const [,ps,pn,qs,qn]=q.prompt.match(/^x²(?: ([+−]) (\d*)x)?(?: ([+−]) (\d+))? = 0$/);
       const p=ps?(ps==='−'?-1:1)*Number(pn||1):0, constant=qs?(qs==='−'?-1:1)*Number(qn):0;
@@ -41,30 +63,33 @@ for (const c of M.CATEGORIES) for (const level of Object.keys(M.LEVELS)) {
     verify(M.generate(c.id,level,()=>0)); verify(M.generate(c.id,level,()=>0.999999));
   });
 }
-test('dynamic modes: 1, 2, 4 tasks per selected type across all levels',()=>{
+test('dynamic modes: min 5/10/20 and 1/2/4 tasks per selected type across levels',()=>{
   const ids=M.CATEGORIES.map(c=>c.id);
   for(const [key,mode] of Object.entries(M.MODES)){
     assert.equal(mode.perType,{quick:1,standard:2,marathon:4}[key]);
+    assert.equal(mode.minTasks,{quick:5,standard:10,marathon:20}[key]);
     for(const level of Object.keys(M.LEVELS))for(let size=1;size<=ids.length;size++){
       const selected=ids.slice(0,size);
       const questions=M.makeRound(selected,level,key);
-      const total=mode.perType*size;
+      const total=Math.max(mode.minTasks,mode.perType*size);
       assert.equal(M.roundSize(selected,key),total);
       assert.equal(questions.length,total);
       questions.forEach(q=>{assert.ok(selected.includes(q.category));verify(q);});
-      for(const id of selected)assert.equal(questions.filter(q=>q.category===id).length,mode.perType);
+      const counts=selected.map(id=>questions.filter(q=>q.category===id).length);
+      assert.ok(counts.every(n=>n>=mode.perType));
+      assert.ok(Math.max(...counts)-Math.min(...counts)<=1);
     }
   }
 });
-test('exact requested counts for 1, 3, 6, 8 types; every selected type appears',()=>{
-  const ids=M.CATEGORIES.map(c=>c.id);assert.equal(ids.length,8);
+test('exact new counts for 1, 3, 5, 6, 8, 11 types; every selected type appears',()=>{
+  const ids=M.CATEGORIES.map(c=>c.id);assert.equal(ids.length,11);
   const modes=Object.keys(M.MODES);
-  for(const [size,expected] of [[1,[1,2,4]],[3,[3,6,12]],[6,[6,12,24]],[8,[8,16,32]]]){
+  for(const [size,expected] of [[1,[5,10,20]],[3,[5,10,20]],[5,[5,10,20]],[6,[6,12,24]],[8,[8,16,32]],[11,[11,22,44]]]){
     assert.deepEqual(modes.map(mode=>M.roundSize(ids.slice(0,size),mode)),expected);
     assert.deepEqual(modes.map(mode=>M.makeRound(ids.slice(0,size),'medium',mode).length),expected);
   }
   const quick=M.makeRound(ids,'medium','quick');
-  assert.equal(new Set(quick.map(q=>q.category)).size,8);
+  assert.equal(new Set(quick.map(q=>q.category)).size,11);
 });
 test('duplicate category selections are ignored; selected types are shuffled but never dropped',()=>{
   const selected=['add','root','eq','root','sub','mul'];
@@ -234,10 +259,41 @@ test('legacy numeric and new quadratic history survive serialization, category s
   assert.equal(series.days[0].accuracy,50);
   assert.equal(series.days[0].averageMs,3250);
 });
-test('both new categories alone or together can fill every mode',()=>{
- for(const ids of [['pow'],['quad'],['pow','quad']])for(const [key,mode] of Object.entries(M.MODES)){
+test('new and old advanced categories alone or together can fill every mode',()=>{
+ for(const ids of [['pow'],['quad'],['log'],['nthRoot'],['powEq'],['pow','quad'],['log','nthRoot','powEq']])for(const [key,mode] of Object.entries(M.MODES)){
   const r=M.makeRound(ids,'hard',key);
-  assert.equal(r.length,ids.length*mode.perType);r.forEach(verify);
-  assert.equal(r.filter(q=>q.category===ids[0]).length,mode.perType);
+  assert.equal(r.length,Math.max(mode.minTasks,ids.length*mode.perType));r.forEach(verify);
+  const counts=ids.map(id=>r.filter(q=>q.category===id).length);
+  assert.ok(counts.every(n=>n>=mode.perType));
+  assert.ok(Math.max(...counts)-Math.min(...counts)<=1);
  }
+});
+test('new categories accept exact numeric answers and join legacy history and charts',()=>{
+ const old=M.attempt({category:'add',prompt:'2 + 3',answer:5},'5',1000);
+ const attempts=[old];
+ for(const id of ['log','nthRoot','powEq'])for(const level of Object.keys(M.LEVELS)){
+   const q=M.generate(id,level,()=>0);verify(q);
+   assert.equal(M.needsPair(q),false);
+   const correct=M.attempt(q,String(q.answer),2000);
+   assert.equal(correct.correct,true);
+   assert.equal(M.attempt(q,String(q.answer+1),1000).correct,false);
+   assert.equal(M.attempt(q,null,1000).given,null);
+   attempts.push(correct);
+ }
+ const saved=JSON.parse(JSON.stringify(attempts));
+ assert.ok(saved.every(M.validStoredAttempt));
+ assert.equal(M.byCategory(saved).length,4);
+ const today=new Date(2026,11,22,12);
+ assert.equal(M.dailyProgress([{date:today.toISOString(),attempts:saved}],7,today).days[0].accuracy,100);
+});
+test('even power equations always state non-negative domain; odd roots support negatives',()=>{
+ for(let i=0;i<1000;i++){
+   const q=M.generate('powEq','hard');
+   verify(q);
+   if(/[²⁴]/.test(q.prompt[1]))assert.ok(q.prompt.endsWith('(x ≥ 0)'));
+ }
+ const nth=M.generate('nthRoot','hard',()=>0);
+ assert.equal(nth.answer,-2);assert.equal(nth.prompt,'³√(−8)');
+ const examples=M.makeRound(['add'],'easy','marathon');
+ assert.equal(examples.length,20);assert.ok(examples.every(q=>q.category==='add'));
 });

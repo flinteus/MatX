@@ -231,3 +231,10 @@ h3 { font-size: 15px; }
 .pwa-card { display: grid; gap: 12px; border: 1px solid var(--line); background: var(--surface); padding: 16px; border-radius: 17px; }
 .pwa-card .pwa-hint, .pwa-card .pwa-status { font-size: 14px; }
 .pwa-card button[hidden] { display: none; }
+
+/* Compact mathematical labels, also on narrow phones. */
+.category[data-id="log"] .category-icon { font-size: 15px; letter-spacing: -.5px; }
+.category[data-id="nthRoot"] .category-icon,.category[data-id="powEq"] .category-icon { font-size: 21px; }
+.category[data-id="nthRoot"] .category-name,.category[data-id="powEq"] .category-name { overflow-wrap: anywhere; line-height: 1.15; }
+.category[data-id="powEq"] .category-example { white-space: normal; }
+.equation.power-equation { font-size: clamp(24px, 7vw, 37px); letter-spacing: -.6px; }

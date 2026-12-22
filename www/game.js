@@ -14,13 +14,19 @@
     { id: 'eq', label: 'Линейные уравнения', symbol: 'x', example: '3x + 5 = 20', color: 'orange' },
     { id: 'pow', label: 'Степени', symbol: 'aⁿ', example: '7³', color: 'teal' },
     { id: 'quad', label: 'Квадратные уравнения', symbol: 'x²', example: 'x² − 5x + 6 = 0', color: 'rose' },
+    { id: 'log', label: 'Логарифмы', symbol: 'log', example: 'log₂ 8', color: 'lavender' },
+    { id: 'nthRoot', label: 'Корни n-й степени', symbol: 'ⁿ√', example: '³√27', color: 'yellow' },
+    { id: 'powEq', label: 'Степенные уравнения', symbol: 'xⁿ', example: 'x³ = 27', color: 'teal' },
   ]);
   const LEVELS = { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' };
   const MODES = Object.freeze({
-    quick: Object.freeze({ label: 'Быстрый', perType: 1 }),
-    standard: Object.freeze({ label: 'Стандартный', perType: 2 }),
-    marathon: Object.freeze({ label: 'Марафон', perType: 4 }),
+    quick: Object.freeze({ label: 'Быстрый', perType: 1, minTasks: 5 }),
+    standard: Object.freeze({ label: 'Стандартный', perType: 2, minTasks: 10 }),
+    marathon: Object.freeze({ label: 'Марафон', perType: 4, minTasks: 20 }),
   });
+  const SUP = {2:'²',3:'³',4:'⁴',5:'⁵'};
+  const subscript = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
+  const signed = n => String(n).replace('-', '−');
   const makeInt = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
   function generate(category, difficulty, rng = Math.random) {
     if (!CATEGORIES.some(c => c.id === category) || !LEVELS[difficulty]) throw new Error('Invalid exercise options');
@@ -57,8 +63,30 @@
         const absBase = level===0?r(2,10):level===1?(exp===2?r(6,20):r(2,10)):
           (exp===3?r(11,25):exp===4?r(4,12):r(2,8));
         const base=level===2&&r(1,3)===1?-absBase:absBase;
-        prompt=(base<0?'(−'+absBase+')':String(base))+({2:'²',3:'³',4:'⁴',5:'⁵'}[exp]);
+        prompt=(base<0?'(−'+absBase+')':String(base))+SUP[exp];
         answer=base**exp;break;
+      }
+      case 'log': {
+        // Construct a power of an integer base > 1, so the logarithm has an exact integer result.
+        const base=r(2,[8,9,10][level]);
+        const exp=r(level,[3,4,5][level]);
+        prompt='log'+subscript(base)+' '+(base**exp);
+        answer=exp;break;
+      }
+      case 'nthRoot': {
+        const exp=r(3,5);
+        const absRoot=r(level===0?0:2,({3:[10,12,15],4:[5,7,9],5:[4,5,6]}[exp])[level]);
+        const root=level===2&&exp%2===1&&r(1,3)===1?-absRoot:absRoot;
+        prompt=SUP[exp]+'√'+(root<0?'('+signed(root**exp)+')':String(root**exp));
+        answer=root;break;
+      }
+      case 'powEq': {
+        // Even powers are explicitly restricted to x >= 0; odd powers have one real solution.
+        const exp=level===0?r(2,3):level===1?r(2,4):r(2,5);
+        const absRoot=r(level===0?0:2,({2:[10,12,15],3:[10,12,15],4:[5,7,9],5:[4,5,6]}[exp])[level]);
+        const root=level>0&&exp%2===1&&r(1,3)===1?-absRoot:absRoot;
+        prompt='x'+SUP[exp]+' = '+signed(root**exp)+(exp%2===0?' (x ≥ 0)':'');
+        answer=root;break;
       }
       case 'quad': {
         // Construct a monic polynomial from two different integer roots.
@@ -89,7 +117,8 @@
   }
   function roundSize(ids,mode) {
     if(!Object.hasOwn(MODES,mode))throw new Error('Invalid mode');
-    return selectedTypes(ids).length*MODES[mode].perType;
+    const size=selectedTypes(ids).length;
+    return size?Math.max(MODES[mode].minTasks,size*MODES[mode].perType):0;
   }
   function taskCountLabel(count) {
     const tail=count%100, last=count%10;
@@ -99,17 +128,19 @@
     const picked=selectedTypes(ids);
     if(!picked.length||!Object.hasOwn(LEVELS,difficulty)||!Object.hasOwn(MODES,mode))
       throw new Error('Invalid round options');
-    const count=MODES[mode].perType;
+    const total=roundSize(picked,mode);
+    const base=Math.floor(total/picked.length), extra=total%picked.length;
     const questions=[];
-    // Every selected category is represented equally; the mode sets tasks per category.
-    for(const id of picked){
+    // Spread the minimum as evenly as possible. Randomize which types get the extra task.
+    shuffle(picked,rng).forEach((id,index)=>{
+      const count=base+(index<extra?1:0);
       const seen=new Set();
       for(let i=0;i<count;i++){
         let q=generate(id,difficulty,rng);
         for(let j=0;j<20&&seen.has(q.prompt);j++)q=generate(id,difficulty,rng);
         seen.add(q.prompt);questions.push(q);
       }
-    }
+    });
     return shuffle(questions,rng);
   }
   // Old sessions from versions with 6/12/24 fixed totals may lack a mode key.

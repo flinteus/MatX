@@ -60,7 +60,7 @@
       if(action==='mode')btn.querySelector('small').textContent=M.taskCountLabel(M.roundSize(state.selected,id));
     });
     document.getElementById('toggle-all').textContent = state.selected.length === C.length ? 'Снять выбор' : 'Выбрать все';
-    document.getElementById('round-size').textContent = state.selected.length ? 'Всего заданий: ' + M.roundSize(state.selected,state.mode) + (state.selected.length > 1 ? ' · в случайном порядке' : '') : 'Выбери хотя бы один тип';
+    document.getElementById('round-size').textContent = state.selected.length ? 'Всего заданий: ' + M.roundSize(state.selected,state.mode) + ' · минимум ' + M.MODES[state.mode].minTasks + (state.selected.length > 1 ? ' · в случайном порядке' : '') : 'Выбери хотя бы один тип';
     document.getElementById('start').disabled = !state.selected.length;
   }
   function newRound() {
@@ -97,6 +97,7 @@
     const r = state.round, q = r.questions[r.index];
     document.getElementById('question').textContent = q.prompt;
     document.getElementById('question').classList.toggle('quadratic', M.needsPair(q));
+    document.getElementById('question').classList.toggle('power-equation', q.category==='powEq');
     document.getElementById('question-type').textContent = cat(q.category).label;
     document.getElementById('counter').textContent = (r.index + 1) + ' / ' + r.questions.length;
     document.getElementById('correct-counter').textContent = M.summarize(r.attempts).correct + ' верно';
@@ -312,7 +313,7 @@
       '<section class="theme-grid" role="group" aria-label="Цветовые темы">'+
       Object.entries(Themes.THEMES).map(([id,t])=>'<button class="theme-option" data-action="theme" data-id="'+id+'" aria-pressed="false">'+themePreview(t)+
         '<span class="theme-info"><span><span class="theme-title">'+t.label+'</span><span class="theme-note">'+t.note+'</span></span><span class="theme-check" aria-hidden="true">✓</span></span></button>').join('')+
-      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || ''));
+      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || '') + '<p class="theme-status">MatX 0.8.0</p>');
     syncThemeSettings();
     window.MatXPWA?.mount();
   }
