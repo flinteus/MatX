@@ -14,10 +14,10 @@ const contrastPairs=[
  ['hero-text','hero-bg'],['hero-text','hero-glow'],['text','hero-glow'],['accent','hero-glow'],
  ['safe','trend-safe'],['danger','trend-danger'],['muted','trend-neutral'],['safe','surface'],['danger','surface'],['chart-accuracy','surface']
 ];
-test('six palettes and both light/dark color schemes',()=>{
-  assert.deepEqual(Object.keys(T.THEMES),['dark','light','violet','ocean','cream','pink']);
+test('seven palettes and both light/dark color schemes',()=>{
+  assert.deepEqual(Object.keys(T.THEMES),['dark','light','violet','ocean','cream','pink','darkPink']);
   assert.equal(T.THEMES.light.scheme,'light');assert.equal(T.THEMES.cream.scheme,'light');assert.equal(T.THEMES.pink.scheme,'light');
-  for(const id of ['dark','violet','ocean'])assert.equal(T.THEMES[id].scheme,'dark');
+  for(const id of ['dark','violet','ocean','darkPink'])assert.equal(T.THEMES[id].scheme,'dark');
   const keys=Object.keys(T.THEMES.dark.palette).sort();
   for(const t of Object.values(T.THEMES))assert.deepEqual(Object.keys(t.palette).sort(),keys);
 });

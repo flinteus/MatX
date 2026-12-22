@@ -313,7 +313,7 @@
       '<section class="theme-grid" role="group" aria-label="Цветовые темы">'+
       Object.entries(Themes.THEMES).map(([id,t])=>'<button class="theme-option" data-action="theme" data-id="'+id+'" aria-pressed="false">'+themePreview(t)+
         '<span class="theme-info"><span><span class="theme-title">'+t.label+'</span><span class="theme-note">'+t.note+'</span></span><span class="theme-check" aria-hidden="true">✓</span></span></button>').join('')+
-      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || '') + '<p class="theme-status">MatX 0.8.0</p>');
+      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || '') + '<p class="theme-status">MatX 0.8.1</p>');
     syncThemeSettings();
     window.MatXPWA?.mount();
   }

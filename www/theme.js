@@ -72,6 +72,14 @@
       pill:'#f8d8e6',placeholder:'#855b70','hero-bg':'#f9dce8','hero-glow':'#f5c9da','hero-border':'#d99ab4','hero-text':'#71374e',
       shadow:'#7a36502a',scrim:'#3f1834a8','trend-neutral':'#f8e1eb','trend-safe':'#ddefe2','trend-danger':'#f8dbe2',
       'chart-accuracy':'#286e7d','chart-grid':'#eac6d5','chart-guide':'#b1849a'
+    }),
+    darkPink:theme('Тёмно-розовая','Ночная роза','dark',{
+      outer:'#130b12',bg:'#1c111b',surface:'#2a1b29','surface-2':'#392637',line:'#50364a',text:'#fff0f8',muted:'#c8a9bf',accent:'#ff8fc4','on-accent':'#301224',
+      danger:'#ff9aaa',safe:'#92e8b3',selected:'#45273a','selected-border':'#c36e9a','selected-muted':'#f3bfd8',
+      'control-border':'#92617e','key-border':'#51384b','key-pressed':'#573248',nav:'#241724','nav-active':'#44263a',
+      pill:'#45273a',placeholder:'#c2a0b7','hero-bg':'#382136','hero-glow':'#552944','hero-border':'#8c4b74','hero-text':'#f4ccdf',
+      shadow:'#0006',scrim:'#130a13de','trend-neutral':'#3e2b3c','trend-safe':'#284139','trend-danger':'#502b3e',
+      'chart-accuracy':'#9ce4db','chart-grid':'#51374b','chart-guide':'#a47894'
     })
   });
   const normalize=id=>typeof id==='string'&&Object.hasOwn(THEMES,id)?id:'dark';

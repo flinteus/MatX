@@ -2,7 +2,7 @@
 // Bump the version with each release. An update waits until old windows close,
 // so a running training session never mixes two versions of the app shell.
 const PREFIX = 'matx-shell-';
-const CACHE = PREFIX + '0.8.0';
+const CACHE = PREFIX + '0.8.1';
 const ROOT = new URL('./', self.location.href);
 const SHELL = ['./', 'styles.css', 'theme.js', 'game.js', 'chart.js', 'pwa.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png', 'icons/apple-touch-icon.png'];
