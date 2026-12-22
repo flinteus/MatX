@@ -16,8 +16,14 @@
     { id: 'quad', label: 'Квадратные уравнения', symbol: 'x²', example: 'x² − 5x + 6 = 0', color: 'rose' },
     { id: 'log', label: 'Логарифмы', symbol: 'log', example: 'log₂ 8', color: 'lavender' },
     { id: 'nthRoot', label: 'Корни n-й степени', symbol: 'ⁿ√', example: '³√27', color: 'yellow' },
-    { id: 'powEq', label: 'Степенные уравнения', symbol: 'xⁿ', example: 'x³ = 27', color: 'teal' },
+    { id: 'expEq', label: 'Показательные уравнения', symbol: 'aˣ', example: '2ˣ = 16', color: 'teal' },
   ]);
+  // Keep archived power-equation results readable, without offering that type for new rounds.
+  const LEGACY_POWER = Object.freeze({ id:'powEq', label:'Степенные уравнения (архив)', symbol:'xⁿ', example:'x³ = 27', color:'teal' });
+  const categoryFor = id => CATEGORIES.find(c=>c.id===id) || (id===LEGACY_POWER.id?LEGACY_POWER:undefined);
+  function repeatCategories(ids) {
+    return [...new Set(ids.map(id=>id===LEGACY_POWER.id?'expEq':id).filter(id=>CATEGORIES.some(c=>c.id===id)))];
+  }
   const LEVELS = { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' };
   const MODES = Object.freeze({
     quick: Object.freeze({ label: 'Быстрый', perType: 1, minTasks: 5 }),
@@ -26,6 +32,9 @@
   });
   const SUP = {2:'²',3:'³',4:'⁴',5:'⁵'};
   const subscript = n => String(n).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
+  const superscript = value => String(value).replace(/[0-9x+−-]/g, c => ({
+    '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','x':'ˣ','+':'⁺','−':'⁻','-':'⁻'
+  })[c]);
   const signed = n => String(n).replace('-', '−');
   const makeInt = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
   function generate(category, difficulty, rng = Math.random) {
@@ -80,13 +89,26 @@
         prompt=SUP[exp]+'√'+(root<0?'('+signed(root**exp)+')':String(root**exp));
         answer=root;break;
       }
-      case 'powEq': {
-        // Even powers are explicitly restricted to x >= 0; odd powers have one real solution.
-        const exp=level===0?r(2,3):level===1?r(2,4):r(2,5);
-        const absRoot=r(level===0?0:2,({2:[10,12,15],3:[10,12,15],4:[5,7,9],5:[4,5,6]}[exp])[level]);
-        const root=level>0&&exp%2===1&&r(1,3)===1?-absRoot:absRoot;
-        prompt='x'+SUP[exp]+' = '+signed(root**exp)+(exp%2===0?' (x ≥ 0)':'');
-        answer=root;break;
+      case 'expEq': {
+        // a^(kx+b) = a^p; a > 1 ensures a unique real solution, constructed as an integer.
+        const base=r(2,level===2?4:5);
+        let co=1, constant=0, power;
+        if(level===0) {
+          x=r(0,5);
+          power=x;
+        } else if(level===1) {
+          constant=r(1,3)*(r(0,1)===0?-1:1);
+          power=r(1,6);
+          x=power-constant;
+        } else {
+          co=r(2,3);
+          x=r(1,Math.min(4,Math.floor(11/co)));
+          constant=r(Math.max(-3,1-co*x),Math.min(3,8-co*x));
+          power=co*x+constant;
+        }
+        const exponent=(co===1?'':String(co))+'x'+(constant===0?'':constant>0?'+'+constant:String(constant));
+        prompt=base+superscript(exponent)+' = '+base**power;
+        answer=x;break;
       }
       case 'quad': {
         // Construct a monic polynomial from two different integer roots.
@@ -176,7 +198,7 @@
     return category==='quad'?Array.isArray(value)&&value.length===2&&value.every(Number.isSafeInteger):Number.isSafeInteger(value);
   }
   function validStoredAttempt(a) {
-    return !!a && CATEGORIES.some(c=>c.id===a.category) && typeof a.prompt==='string' &&
+    return !!a && !!categoryFor(a.category) && typeof a.prompt==='string' &&
       isStoredAnswer(a.category,a.answer) && typeof a.correct==='boolean' &&
       Number.isFinite(a.durationMs)&&a.durationMs>=0&&(a.given===null||isStoredAnswer(a.category,a.given));
   }
@@ -236,7 +258,7 @@
     return { speedMs: last.averageMs-first.averageMs, accuracyPoints: last.accuracy-first.accuracy };
   }
   function byCategory(attempts) {
-    return CATEGORIES.map(c => ({ ...c, ...summarize(attempts.filter(q => q.category === c.id)) })).filter(c => c.total);
+    return [...CATEGORIES,LEGACY_POWER].map(c => ({ ...c, ...summarize(attempts.filter(q => q.category === c.id)) })).filter(c => c.total);
   }
   function formatTime(ms) {
     const sec = Math.floor(ms / 1000);
@@ -244,5 +266,5 @@
     return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
   function formatSeconds(ms) { return (ms / 1000).toFixed(1).replace('.', ',') + ' с'; }
-  return { CATEGORIES, LEVELS, MODES, roundSize, taskCountLabel, modeForCount, generate, makeRound, editAnswer, isAnswer, needsPair, emptyAnswer, editQuestionAnswer, isCompleteAnswer, answerAction, validStoredAttempt, formatAnswer, attempt, summarize, dailyProgress, calendarDay, progressChange, byCategory, formatTime, formatSeconds };
+  return { CATEGORIES, categoryFor, repeatCategories, LEVELS, MODES, roundSize, taskCountLabel, modeForCount, generate, makeRound, editAnswer, isAnswer, needsPair, emptyAnswer, editQuestionAnswer, isCompleteAnswer, answerAction, validStoredAttempt, formatAnswer, attempt, summarize, dailyProgress, calendarDay, progressChange, byCategory, formatTime, formatSeconds };
 });

@@ -34,12 +34,14 @@ function verify(q) {
       if(power%2===0)assert.ok(q.answer>=0);
       break;
     }
-    case 'powEq': {
-      const [,exp,rhs,restriction]=q.prompt.match(/^x([²³⁴⁵]) = (−?\d+)( \(x ≥ 0\))?$/);
-      const power={'²':2,'³':3,'⁴':4,'⁵':5}[exp];
-      assert.equal(q.answer**power,numeric(rhs));
-      assert.equal(Boolean(restriction),power%2===0);
-      if(power%2===0)assert.ok(q.answer>=0);
+    case 'expEq': {
+      const [,base,exponent,rhs]=q.prompt.match(/^(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹ˣ⁺⁻]+) = (\d+)$/);
+      const plain=[...exponent].map(c=>Object.fromEntries([...('⁰¹²³⁴⁵⁶⁷⁸⁹ˣ⁺⁻')].map((c,i)=>[c,'0123456789x+-'[i]]))[c]).join('');
+      const [,co,constant]=plain.match(/^(\d*)x([+-]\d+)?$/);
+      const k=Number(co||1),offset=Number(constant||0),power=k*q.answer+offset;
+      assert.ok(Number(base)>1 && Number(rhs)>0 && k>0);
+      assert.ok(Number.isInteger(power) && power>=0);
+      assert.equal(Number(base)**power,Number(rhs));
       break;
     }
     case 'quad': {
@@ -260,7 +262,7 @@ test('legacy numeric and new quadratic history survive serialization, category s
   assert.equal(series.days[0].averageMs,3250);
 });
 test('new and old advanced categories alone or together can fill every mode',()=>{
- for(const ids of [['pow'],['quad'],['log'],['nthRoot'],['powEq'],['pow','quad'],['log','nthRoot','powEq']])for(const [key,mode] of Object.entries(M.MODES)){
+ for(const ids of [['pow'],['quad'],['log'],['nthRoot'],['expEq'],['pow','quad'],['log','nthRoot','expEq']])for(const [key,mode] of Object.entries(M.MODES)){
   const r=M.makeRound(ids,'hard',key);
   assert.equal(r.length,Math.max(mode.minTasks,ids.length*mode.perType));r.forEach(verify);
   const counts=ids.map(id=>r.filter(q=>q.category===id).length);
@@ -271,7 +273,7 @@ test('new and old advanced categories alone or together can fill every mode',()=
 test('new categories accept exact numeric answers and join legacy history and charts',()=>{
  const old=M.attempt({category:'add',prompt:'2 + 3',answer:5},'5',1000);
  const attempts=[old];
- for(const id of ['log','nthRoot','powEq'])for(const level of Object.keys(M.LEVELS)){
+ for(const id of ['log','nthRoot','expEq'])for(const level of Object.keys(M.LEVELS)){
    const q=M.generate(id,level,()=>0);verify(q);
    assert.equal(M.needsPair(q),false);
    const correct=M.attempt(q,String(q.answer),2000);
@@ -286,14 +288,38 @@ test('new categories accept exact numeric answers and join legacy history and ch
  const today=new Date(2026,11,22,12);
  assert.equal(M.dailyProgress([{date:today.toISOString(),attempts:saved}],7,today).days[0].accuracy,100);
 });
-test('even power equations always state non-negative domain; odd roots support negatives',()=>{
- for(let i=0;i<1000;i++){
-   const q=M.generate('powEq','hard');
-   verify(q);
-   if(/[²⁴]/.test(q.prompt[1]))assert.ok(q.prompt.endsWith('(x ≥ 0)'));
+test('exponential equation difficulty increases with exponent complexity and stays within mental arithmetic bounds',()=>{
+ for(let i=0;i<500;i++){
+   const easy=M.generate('expEq','easy'),medium=M.generate('expEq','medium'),hard=M.generate('expEq','hard');
+   for(const q of [easy,medium,hard])verify(q);
+   assert.match(easy.prompt,/^[2-5]ˣ = \d+$/);
+   assert.match(medium.prompt,/^[2-5]ˣ[⁺⁻][¹²³] = \d+$/);
+   assert.match(hard.prompt,/^[2-4][²³]ˣ(?:[⁺⁻][¹²³])? = \d+$/);
+   assert.ok(Number(hard.prompt.split(' = ')[1])<=65536);
  }
+ assert.equal(M.generate('expEq','easy',()=>0).prompt,'2ˣ = 1');
+ assert.equal(M.generate('expEq','medium',()=>0.999999).answer,3);
+ const mediumRng=[0,.99,.99,0],negative=M.generate('expEq','medium',()=>mediumRng.shift());
+ assert.equal(negative.prompt,'2ˣ⁺³ = 2');assert.equal(negative.answer,-2);
+ const hardRng=[0,0,.99,.55],example=M.generate('expEq','hard',()=>hardRng.shift());
+ assert.equal(example.prompt,'2²ˣ⁻¹ = 128');assert.equal(example.answer,4);
  const nth=M.generate('nthRoot','hard',()=>0);
  assert.equal(nth.answer,-2);assert.equal(nth.prompt,'³√(−8)');
  const examples=M.makeRound(['add'],'easy','marathon');
  assert.equal(examples.length,20);assert.ok(examples.every(q=>q.category==='add'));
+});
+test('archived power equations retain their original category, totals and answers; repeats use exponential equations',()=>{
+ const old={category:'powEq',prompt:'x³ = 27',answer:3,given:3,correct:true,durationMs:1200};
+ const newQuestion=M.generate('expEq','easy',()=>0);
+ const fresh=M.attempt(newQuestion,String(newQuestion.answer),1400);
+ assert.ok(M.validStoredAttempt(old));
+ assert.ok(M.validStoredAttempt(fresh));
+ assert.equal(M.CATEGORIES.length,11);
+ assert.ok(!M.CATEGORIES.some(c=>c.id==='powEq'));
+ assert.throws(()=>M.generate('powEq','easy'));
+ assert.equal(M.categoryFor('powEq').label,'Степенные уравнения (архив)');
+ assert.deepEqual(M.byCategory([old,fresh]).map(c=>[c.id,c.total]),[['expEq',1],['powEq',1]]);
+ assert.equal(M.summarize([old,fresh]).total,2);
+ assert.deepEqual(M.repeatCategories(['powEq','expEq','add','invalid']),['expEq','add']);
+ assert.ok(M.makeRound(M.repeatCategories(['powEq']),'easy','quick').every(q=>q.category==='expEq'));
 });

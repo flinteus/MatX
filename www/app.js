@@ -7,7 +7,7 @@
     screen: 'home', history: [], storageError: false, round: null, savedResult: null, fromHistory: false, review: 'mistakes', progressPeriod: 7, progressLevel: 'all', progressDay: null, theme: Themes.normalize(document.documentElement.dataset.theme), themeSaveFailed: !Themes.storageFor(window) };
   let progressSeries = null;
   const now = () => performance.now();
-  const cat = id => C.find(c => c.id === id);
+  const cat = M.categoryFor;
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   function getHistory() {
     try {
@@ -97,7 +97,7 @@
     const r = state.round, q = r.questions[r.index];
     document.getElementById('question').textContent = q.prompt;
     document.getElementById('question').classList.toggle('quadratic', M.needsPair(q));
-    document.getElementById('question').classList.toggle('power-equation', q.category==='powEq');
+    document.getElementById('question').classList.toggle('exponential-equation', q.category==='expEq');
     document.getElementById('question-type').textContent = cat(q.category).label;
     document.getElementById('counter').textContent = (r.index + 1) + ' / ' + r.questions.length;
     document.getElementById('correct-counter').textContent = M.summarize(r.attempts).correct + ' верно';
@@ -313,7 +313,7 @@
       '<section class="theme-grid" role="group" aria-label="Цветовые темы">'+
       Object.entries(Themes.THEMES).map(([id,t])=>'<button class="theme-option" data-action="theme" data-id="'+id+'" aria-pressed="false">'+themePreview(t)+
         '<span class="theme-info"><span><span class="theme-title">'+t.label+'</span><span class="theme-note">'+t.note+'</span></span><span class="theme-check" aria-hidden="true">✓</span></span></button>').join('')+
-      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || '') + '<p class="theme-status">MatX 0.8.1</p>');
+      '</section><p id="theme-status" class="theme-status" role="status"></p>' + (window.MatXPWA?.markup || '') + '<p class="theme-status">MatX 0.8.2</p>');
     syncThemeSettings();
     window.MatXPWA?.mount();
   }
@@ -336,7 +336,7 @@
   function repeat() {
     const s = state.savedResult.settings;
     if (!s || !Array.isArray(s.categories)) { home(); return; }
-    state.selected = [...new Set(s.categories.filter(id=>cat(id)))];
+    state.selected = M.repeatCategories(s.categories);
     state.difficulty = M.LEVELS[s.difficulty] ? s.difficulty : 'medium';
     state.mode = Object.hasOwn(M.MODES,s.mode) ? s.mode : M.modeForCount(state.savedResult.attempts.length);
     if (state.selected.length) newRound(); else home();

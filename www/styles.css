@@ -234,7 +234,7 @@ h3 { font-size: 15px; }
 
 /* Compact mathematical labels, also on narrow phones. */
 .category[data-id="log"] .category-icon { font-size: 15px; letter-spacing: -.5px; }
-.category[data-id="nthRoot"] .category-icon,.category[data-id="powEq"] .category-icon { font-size: 21px; }
-.category[data-id="nthRoot"] .category-name,.category[data-id="powEq"] .category-name { overflow-wrap: anywhere; line-height: 1.15; }
-.category[data-id="powEq"] .category-example { white-space: normal; }
-.equation.power-equation { font-size: clamp(24px, 7vw, 37px); letter-spacing: -.6px; }
+.category[data-id="nthRoot"] .category-icon,.category[data-id="expEq"] .category-icon { font-size: 21px; }
+.category[data-id="nthRoot"] .category-name,.category[data-id="expEq"] .category-name { overflow-wrap: anywhere; line-height: 1.15; }
+.category[data-id="expEq"] .category-example { white-space: normal; }
+.equation.exponential-equation { font-size: clamp(24px, 7vw, 37px); letter-spacing: -.6px; }
